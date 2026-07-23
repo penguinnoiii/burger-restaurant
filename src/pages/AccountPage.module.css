@@ -1,0 +1,31 @@
+.page {
+  padding: 24px;
+  max-width: 380px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.card {
+  margin-top: 16px;
+  padding: 24px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pointsRow {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+}
+
+.logoutButton {
+  margin-top: 12px;
+  padding: 10px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+}
