@@ -1,59 +1,88 @@
-import { createContext, useContext, useMemo } from 'react'
-import { useLocalStorage } from '../hooks/useLocalStorage'
-import { generateId } from '../utils/id'
-import { STORAGE_KEYS } from '../utils/storage'
+import { createContext, useContext, useEffect, useState } from 'react'
+import { apiFetch, getToken, setToken } from '../utils/api'
 
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
-  const [users, setUsers] = useLocalStorage(STORAGE_KEYS.users, [])
-  const [sessionUserId, setSessionUserId] = useLocalStorage(STORAGE_KEYS.session, null)
+  const [currentUser, setCurrentUser] = useState(null)
+  const [loading, setLoading] = useState(true)
 
-  const currentUser = useMemo(
-    () => users.find((user) => user.id === sessionUserId) ?? null,
-    [users, sessionUserId],
-  )
-
-  function register(name, email, password) {
-    const normalizedEmail = email.trim().toLowerCase()
-    if (users.some((user) => user.email.toLowerCase() === normalizedEmail)) {
-      return { success: false, error: 'An account with this email already exists.' }
+  useEffect(() => {
+    if (!getToken()) {
+      setLoading(false)
+      return
     }
-    const newUser = {
-      id: generateId(),
-      name: name.trim(),
-      email: email.trim(),
-      password,
-      points: 0,
+    apiFetch('/me')
+      .then((data) => setCurrentUser(data.user))
+      .catch(() => setToken(null))
+      .finally(() => setLoading(false))
+  }, [])
+
+  async function register(name, email, password) {
+    try {
+      const data = await apiFetch('/auth/register', { method: 'POST', body: { name, email, password } })
+      setToken(data.token)
+      setCurrentUser(data.user)
+      return { success: true }
+    } catch (error) {
+      return { success: false, error: error.message }
     }
-    setUsers((current) => [...current, newUser])
-    setSessionUserId(newUser.id)
-    return { success: true }
   }
 
-  function login(email, password) {
-    const normalizedEmail = email.trim().toLowerCase()
-    const user = users.find((u) => u.email.toLowerCase() === normalizedEmail)
-    if (!user || user.password !== password) {
-      return { success: false, error: 'Invalid email or password.' }
+  async function login(email, password) {
+    try {
+      const data = await apiFetch('/auth/login', { method: 'POST', body: { email, password } })
+      setToken(data.token)
+      setCurrentUser(data.user)
+      return { success: true }
+    } catch (error) {
+      return { success: false, error: error.message }
     }
-    setSessionUserId(user.id)
-    return { success: true }
   }
 
-  function logout() {
-    setSessionUserId(null)
+  async function logout() {
+    try {
+      await apiFetch('/auth/logout', { method: 'POST' })
+    } catch {
+      // Session may already be gone server-side; clearing locally still logs the user out.
+    }
+    setToken(null)
+    setCurrentUser(null)
   }
 
-  function addPoints(userId, points) {
-    setUsers((current) =>
-      current.map((user) =>
-        user.id === userId ? { ...user, points: user.points + points } : user,
-      ),
-    )
+  function syncUser(user) {
+    setCurrentUser(user)
   }
 
-  const value = { currentUser, register, login, logout, addPoints }
+  async function updateName(name) {
+    try {
+      const data = await apiFetch('/me', { method: 'PATCH', body: { name } })
+      setCurrentUser(data.user)
+      return { success: true }
+    } catch (error) {
+      return { success: false, error: error.message }
+    }
+  }
+
+  async function resetPassword(newPassword) {
+    try {
+      await apiFetch('/me/reset-password', { method: 'POST', body: { newPassword } })
+      return { success: true }
+    } catch (error) {
+      return { success: false, error: error.message }
+    }
+  }
+
+  const value = {
+    currentUser,
+    loading,
+    register,
+    login,
+    logout,
+    syncUser,
+    updateName,
+    resetPassword,
+  }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

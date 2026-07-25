@@ -1,66 +1,50 @@
-import { createContext, useContext, useMemo } from 'react'
-import { useLocalStorage } from '../hooks/useLocalStorage'
-import { generateId } from '../utils/id'
-import { computeCartTotal, computeUnitPrice } from '../utils/pricing'
-import { STORAGE_KEYS } from '../utils/storage'
+import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { apiFetch } from '../utils/api'
+import { computeCartTotal } from '../utils/pricing'
+import { useAuth } from './AuthContext.jsx'
 
 const CartContext = createContext(null)
 
-function lineKey(baseId, addOns) {
-  const addOnIds = addOns.map((addOn) => addOn.id).sort()
-  return `${baseId}|${addOnIds.join(',')}`
-}
-
 export function CartProvider({ children }) {
-  const [items, setItems] = useLocalStorage(STORAGE_KEYS.cart, [])
+  const { currentUser } = useAuth()
+  const [items, setItems] = useState([])
 
-  function addItem(base, addOns, quantity = 1) {
-    const sortedAddOns = [...addOns].sort((a, b) => a.id.localeCompare(b.id))
-    const key = lineKey(base.id, sortedAddOns)
-    const unitPrice = computeUnitPrice(base.price, sortedAddOns)
+  // Refetches whenever the logged-in user changes (login/logout), which also
+  // covers the initial load. The backend resolves the cart by user id when
+  // logged in, otherwise by the anonymous per-browser client id.
+  useEffect(() => {
+    apiFetch('/cart')
+      .then(setItems)
+      .catch(() => setItems([]))
+  }, [currentUser?.id])
 
-    setItems((current) => {
-      const existing = current.find(
-        (line) => lineKey(line.baseId, line.addOns) === key,
-      )
-      if (existing) {
-        return current.map((line) =>
-          line.lineId === existing.lineId
-            ? { ...line, quantity: line.quantity + quantity }
-            : line,
-        )
-      }
-      return [
-        ...current,
-        {
-          lineId: generateId(),
-          baseId: base.id,
-          baseName: base.name,
-          basePrice: base.price,
-          addOns: sortedAddOns,
-          unitPrice,
-          quantity,
-        },
-      ]
+  async function addItem(base, addOns, quantity = 1) {
+    const updated = await apiFetch('/cart', {
+      method: 'POST',
+      body: { baseId: base.id, addOnIds: addOns.map((addOn) => addOn.id), quantity },
     })
+    setItems(updated)
   }
 
-  function updateQuantity(lineId, quantity) {
-    if (quantity <= 0) {
-      removeItem(lineId)
-      return
-    }
-    setItems((current) =>
-      current.map((line) => (line.lineId === lineId ? { ...line, quantity } : line)),
-    )
+  async function updateQuantity(lineId, quantity) {
+    const updated = await apiFetch(`/cart/${lineId}`, { method: 'PATCH', body: { quantity } })
+    setItems(updated)
   }
 
-  function removeItem(lineId) {
-    setItems((current) => current.filter((line) => line.lineId !== lineId))
+  async function removeItem(lineId) {
+    const updated = await apiFetch(`/cart/${lineId}`, { method: 'DELETE' })
+    setItems(updated)
   }
 
-  function clearCart() {
+  async function clearCart() {
+    const updated = await apiFetch('/cart', { method: 'DELETE' })
+    setItems(updated)
+  }
+
+  async function checkout(redeemPoints = 0) {
+    const result = await apiFetch('/checkout', { method: 'POST', body: { redeemPoints } })
     setItems([])
+    return result
   }
 
   const itemCount = useMemo(
@@ -75,6 +59,7 @@ export function CartProvider({ children }) {
     updateQuantity,
     removeItem,
     clearCart,
+    checkout,
     itemCount,
     total,
   }

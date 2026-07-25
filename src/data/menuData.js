@@ -9,4 +9,7 @@ export const ADD_ONS = [
   { id: 'ham', name: 'Ham', price: 10 },
   { id: 'pineapple', name: 'Pineapple', price: 10 },
   { id: 'cheese', name: 'Cheese', price: 10 },
+  { id: 'addon-chicken', name: 'Chicken', price: 20 },
+  { id: 'addon-pork', name: 'Pork', price: 30 },
+  { id: 'addon-meat', name: 'Meat', price: 40 },
 ]

@@ -14,10 +14,12 @@ export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
-    const result = mode === 'login' ? login(email, password) : register(name, email, password)
+    const result =
+      mode === 'login' ? await login(email, password) : await register(name, email, password)
     if (!result.success) {
       setError(result.error)
       return
@@ -56,13 +58,23 @@ export default function LoginPage() {
 
         <div className={styles.field}>
           <label htmlFor="password">Password</label>
-          <input
-            id="password"
-            type="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            required
-          />
+          <div className={styles.passwordWrapper}>
+            <input
+              id="password"
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+            />
+            <button
+              type="button"
+              className={styles.passwordToggle}
+              onClick={() => setShowPassword((current) => !current)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+            >
+              {showPassword ? 'Hide' : 'Show'}
+            </button>
+          </div>
         </div>
 
         {error && <p className={styles.error}>{error}</p>}
@@ -86,7 +98,6 @@ export default function LoginPage() {
         </button>
       </p>
 
-      <p className={styles.notice}>Demo only — do not use a real password.</p>
     </div>
   )
 }

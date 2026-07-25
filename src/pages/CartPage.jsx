@@ -1,22 +1,18 @@
-import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useCart } from '../context/CartContext.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
-import { computePoints } from '../utils/pricing'
 import CartItem from '../components/CartItem.jsx'
 import CartSummary from '../components/CartSummary.jsx'
 import styles from './CartPage.module.css'
 
 export default function CartPage() {
-  const { items, itemCount, total, clearCart } = useCart()
-  const { currentUser, addPoints } = useAuth()
-  const [successMessage, setSuccessMessage] = useState('')
+  const { items, itemCount, total } = useCart()
+  const { currentUser } = useAuth()
+  const navigate = useNavigate()
 
   function handleCheckout() {
     if (!currentUser || itemCount === 0) return
-    const pointsEarned = computePoints(total)
-    addPoints(currentUser.id, pointsEarned)
-    clearCart()
-    setSuccessMessage(`Order placed! You earned ${pointsEarned} points.`)
+    navigate('/payment')
   }
 
   return (
@@ -34,7 +30,6 @@ export default function CartPage() {
         itemCount={itemCount}
         isLoggedIn={Boolean(currentUser)}
         onCheckout={handleCheckout}
-        successMessage={successMessage}
       />
     </div>
   )

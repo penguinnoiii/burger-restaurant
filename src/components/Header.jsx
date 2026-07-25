@@ -10,7 +10,7 @@ export default function Header() {
   return (
     <header className={styles.header}>
       <Link to="/menu" className={styles.brand}>
-        🍔 Burger Demo
+        🍔 Burger
       </Link>
       <nav className={styles.nav}>
         <Link to="/menu" className={styles.link}>

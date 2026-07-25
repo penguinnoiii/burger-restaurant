@@ -47,8 +47,3 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
-
-.success {
-  color: var(--color-success);
-  font-weight: 600;
-}
