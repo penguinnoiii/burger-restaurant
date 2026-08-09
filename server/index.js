@@ -1,10 +1,15 @@
 import crypto from 'node:crypto'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import express from 'express'
 import cors from 'cors'
 import bcrypt from 'bcryptjs'
 import db from './db.js'
 import { BASE_ITEMS, ADD_ONS } from '../src/data/menuData.js'
 import { computeUnitPrice, computeCartTotal, computePoints } from '../src/utils/pricing.js'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const distPath = path.join(__dirname, '../dist')
 
 const app = express()
 app.use(cors())
@@ -113,7 +118,7 @@ function requireAuth(req, res, next) {
   next()
 }
 
-app.use(identify)
+app.use('/api', identify)
 
 app.post('/api/auth/register', (req, res) => {
   const { name, email, password } = req.body ?? {}
@@ -286,6 +291,11 @@ app.post('/api/checkout', requireAuth, (req, res) => {
 
 app.get('/api/orders', requireAuth, (req, res) => {
   res.json(selectOrdersByUser.all(req.userId).map(rowToOrder))
+})
+
+app.use(express.static(distPath))
+app.get(/^(?!\/api).*/, (req, res) => {
+  res.sendFile('index.html', { root: distPath })
 })
 
 const PORT = process.env.PORT || 4000

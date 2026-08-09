@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const db = new DatabaseSync(path.join(__dirname, 'burger.db'))
+const db = new DatabaseSync(process.env.DB_PATH || path.join(__dirname, 'burger.db'))
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS users (
